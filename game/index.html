@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Sliding Puzzle Game</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <style>
+    body {
+      font-family: Arial;
+      text-align: center;
+      margin-top: 20px;
+      background: #f4f4f4;
+    }
+
+    h2 {
+      margin-bottom: 10px;
+    }
+
+    #timer {
+      font-size: 20px;
+      margin: 10px 0;
+    }
+
+    #board {
+      width: 300px;
+      height: 300px;
+      margin: auto;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-gap: 3px;
+      background: #222;
+      padding: 3px;
+      border-radius: 10px;
+    }
+
+    .tile {
+      background: #fff;
+      font-size: 32px;
+      color: #222;
+      line-height: 95px;
+      border-radius: 8px;
+      cursor: pointer;
+      user-select: none;
+      transition: background 0.2s;
+    }
+
+    .empty {
+      background: #222;
+    }
+
+    #finishMsg {
+      display: none;
+      font-size: 22px;
+      margin-top: 20px;
+      color: green;
+    }
+  </style>
+</head>
+
+<body>
+
+  <h2>Sliding Puzzle</h2>
+
+  <div id="timer">Time: 0s</div>
+
+  <div id="board"></div>
+
+  <p id="finishMsg">🎉 پازل حل شد! امتیاز ارسال شد.</p>
+
+<script>
+/* -------------------------------
+   بازی پازل 3×3 واقعی
+--------------------------------*/
+
+let tiles = ["1","2","3","4","5","6","7","8",""];
+let board = document.getElementById("board");
+let timerEl = document.getElementById("timer");
+let finishMsg = document.getElementById("finishMsg");
+
+let seconds = 0;
+let timer;
+
+// مخلوط کردن آرایه
+function shuffle(array) {
+  for (let i = array.length - 1; i > 0; i--) {
+    let j = Math.floor(Math.random() * (i + 1));
+    [array[i], array[j]] = [array[j], array[i]];
+  }
+}
+
+// تولید صفحه پازل
+function generateBoard() {
+  board.innerHTML = "";
+  tiles.forEach(num => {
+    let div = document.createElement("div");
+    div.className = num === "" ? "tile empty" : "tile";
+    div.innerHTML = num;
+    div.onclick = () => moveTile(num);
+    board.appendChild(div);
+  });
+}
+
+// پیدا کردن جای خالی
+function emptyIndex() {
+  return tiles.indexOf("");
+}
+
+// حرکت دادن تکه‌ها
+function moveTile(num) {
+  let idx = tiles.indexOf(num);
+  let empty = emptyIndex();
+
+  // موقعیت‌ها
+  let allowedMoves = [
+    [1,3],     // index 0
+    [0,2,4],   // index 1
+    [1,5],     // index 2
+    [0,4,6],   // index 3
+    [1,3,5,7], // index 4
+    [2,4,8],   // index 5
+    [3,7],     // index 6
+    [4,6,8],   // index 7
+    [5,7]      // index 8
+  ];
+
+  if (allowedMoves[idx].includes(empty)) {
+    tiles[empty] = num;
+    tiles[idx] = "";
+    generateBoard();
+    checkWin();
+  }
+}
+
+// چک کردن برد
+function checkWin() {
+  if (tiles.join() === "1,2,3,4,5,6,7,8,") {
+    clearInterval(timer);
+    sendScore(seconds);
+    finishMsg.style.display = "block";
+  }
+}
+
+// ارسال امتیاز به سرور
+function sendScore(score){
+  const urlParams = new URLSearchParams(window.location.search);
+  const user_id = urlParams.get("user_id");
+  const chat_id = urlParams.get("chat_id");
+
+  fetch("https://YOUR-SERVER.com/report-score", {
+    method: "POST",
+    headers: {"Content-Type":"application/json"},
+    body: JSON.stringify({ user_id, chat_id, score })
+  });
+}
+
+// شروع تایمر
+function startTimer(){
+  timer = setInterval(() => {
+    seconds++;
+    timerEl.innerHTML = "Time: " + seconds + "s";
+  }, 1000);
+}
+
+// شروع بازی
+shuffle(tiles);
+generateBoard();
+startTimer();
+
+</script>
+
+</body>
+</html>
